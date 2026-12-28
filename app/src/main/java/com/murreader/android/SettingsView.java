@@ -94,6 +94,7 @@ public class SettingsView extends ScrollView {
         sample = null;
         if (page == MAIN) {
             for (int i = 0; i < TITLES.length; i++) section(i);
+            copyright();
             return;
         }
         TextView head = Popup.label(c, TITLES[page], 18, Ui.TEXT);
@@ -162,6 +163,19 @@ public class SettingsView extends ScrollView {
                 action("Очистить кэш обложек", v -> host.clearCovers());
                 break;
         }
+    }
+
+    private void copyright() {
+        String version = "";
+        try {
+            version = getContext().getPackageManager()
+                    .getPackageInfo(getContext().getPackageName(), 0).versionName;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            // своего пакета не найти не может
+        }
+        TextView t = Popup.label(getContext(), "\u00A9 2026 MuRreader \u00B7 версия " + version, 12, Ui.MUTED);
+        t.setGravity(Gravity.CENTER);
+        add(t, 28);
     }
 
     private void section(final int i) {

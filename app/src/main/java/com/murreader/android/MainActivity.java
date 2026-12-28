@@ -45,6 +45,7 @@ import java.util.List;
 public class MainActivity extends Activity implements SettingsView.Host {
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
+    private static final int BAR_HEIGHT = 46;
     private static final int MODE_LIB = 0, MODE_READ = 1, MODE_SET = 2;
     private static final int PICK_BACKGROUND = 10, PICK_FONT = 11;
     private static final String[] NAV = {"Библиотека", "Читалка", "Настройки"};
@@ -79,7 +80,7 @@ public class MainActivity extends Activity implements SettingsView.Host {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Ui.BG);
         navBar = buildNavBar();
-        root.addView(navBar, new LinearLayout.LayoutParams(MATCH, WRAP));
+        root.addView(navBar, new LinearLayout.LayoutParams(MATCH, Ui.px(BAR_HEIGHT)));
 
         FrameLayout content = new FrameLayout(this);
         lib = new LibraryView(this, prefs, new LibraryView.Listener() {
@@ -104,18 +105,17 @@ public class MainActivity extends Activity implements SettingsView.Host {
     private View buildNavBar() {
         LinearLayout bar = new LinearLayout(this);
         bar.setBackgroundDrawable(Ui.gradient());
-        bar.setPadding(Ui.px(8), Ui.px(4), Ui.px(8), Ui.px(4));
+        bar.setPadding(Ui.px(8), 0, Ui.px(8), 0);
         for (int i = 0; i < NAV.length; i++) {
             final int m = i;
             ImageView t = new ImageView(this);
             t.setScaleType(ImageView.ScaleType.CENTER);
             t.setContentDescription(NAV[i]);
-            t.setPadding(0, Ui.px(9), 0, Ui.px(9));
-            t.setOnClickListener(v -> {
+                        t.setOnClickListener(v -> {
                 if (m == MODE_READ && current == null) toast("Сначала откройте книгу");
                 else setMode(m);
             });
-            bar.addView(t, new LinearLayout.LayoutParams(0, WRAP, 1f));
+            bar.addView(t, new LinearLayout.LayoutParams(0, MATCH, 1f));
             nav[i] = t;
         }
         return bar;
@@ -131,7 +131,7 @@ public class MainActivity extends Activity implements SettingsView.Host {
         readerPanel.setVisibility(m == MODE_READ ? View.VISIBLE : View.GONE);
         settings.setVisibility(m == MODE_SET ? View.VISIBLE : View.GONE);
         for (int i = 0; i < nav.length; i++) {
-            nav[i].setImageDrawable(Icons.get(NAV_ICONS[i], i == m ? Ui.ICON : Ui.MUTED, 30));
+            nav[i].setImageDrawable(Icons.get(NAV_ICONS[i], i == m ? Ui.ICON : Ui.MUTED, 24));
             nav[i].setBackgroundDrawable(i == m ? Ui.rounded(0x22FFFFFF, 10) : null);
         }
         if (m == MODE_LIB) lib.refresh();
@@ -201,7 +201,7 @@ public class MainActivity extends Activity implements SettingsView.Host {
         percentLabel = barLabel(v -> Popup.number(this, "Процент (0–100)", percent, 0, 100, reader::goToPercent));
         bar.addView(pageLabel);
         bar.addView(percentLabel);
-        panel.addView(bar, new LinearLayout.LayoutParams(MATCH, WRAP));
+        panel.addView(bar, new LinearLayout.LayoutParams(MATCH, Ui.px(BAR_HEIGHT)));
         readerBar = bar;
         strip = new ProgressStrip(this);
         strip.setVisibility(View.GONE);
@@ -561,7 +561,7 @@ public class MainActivity extends Activity implements SettingsView.Host {
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
             try {
                 PrintStream p = new PrintStream(new FileOutputStream(out), false, "UTF-8");
-                p.println("MuRreader 1.9, Android " + Build.VERSION.RELEASE + ", " + Build.MODEL);
+                p.println("MuRreader 1.10, Android " + Build.VERSION.RELEASE + ", " + Build.MODEL);
                 error.printStackTrace(p);
                 p.close();
             } catch (Throwable ignored) {
