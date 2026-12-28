@@ -60,7 +60,7 @@ public class MainActivity extends Activity implements SettingsView.Host {
     private View navBar, readerBar;
     private ProgressStrip strip;
     private boolean fullscreen;
-    private final TextView[] nav = new TextView[NAV.length];
+    private final ImageView[] nav = new ImageView[NAV.length];
     private final Handler ui = new Handler(Looper.getMainLooper());
     private Book current;
     private int percent;
@@ -107,9 +107,10 @@ public class MainActivity extends Activity implements SettingsView.Host {
         bar.setPadding(Ui.px(8), Ui.px(4), Ui.px(8), Ui.px(4));
         for (int i = 0; i < NAV.length; i++) {
             final int m = i;
-            TextView t = Popup.label(this, NAV[i], 12, Ui.TEXT);
-            t.setGravity(Gravity.CENTER);
-            t.setPadding(0, Ui.px(6), 0, Ui.px(4));
+            ImageView t = new ImageView(this);
+            t.setScaleType(ImageView.ScaleType.CENTER);
+            t.setContentDescription(NAV[i]);
+            t.setPadding(0, Ui.px(9), 0, Ui.px(9));
             t.setOnClickListener(v -> {
                 if (m == MODE_READ && current == null) toast("Сначала откройте книгу");
                 else setMode(m);
@@ -130,9 +131,7 @@ public class MainActivity extends Activity implements SettingsView.Host {
         readerPanel.setVisibility(m == MODE_READ ? View.VISIBLE : View.GONE);
         settings.setVisibility(m == MODE_SET ? View.VISIBLE : View.GONE);
         for (int i = 0; i < nav.length; i++) {
-            int color = i == m ? Ui.WHITE : Ui.MUTED;
-            nav[i].setTextColor(color);
-            nav[i].setCompoundDrawables(null, Icons.get(NAV_ICONS[i], i == m ? Ui.ICON : Ui.MUTED, 22), null, null);
+            nav[i].setImageDrawable(Icons.get(NAV_ICONS[i], i == m ? Ui.ICON : Ui.MUTED, 30));
             nav[i].setBackgroundDrawable(i == m ? Ui.rounded(0x22FFFFFF, 10) : null);
         }
         if (m == MODE_LIB) lib.refresh();
@@ -562,7 +561,7 @@ public class MainActivity extends Activity implements SettingsView.Host {
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
             try {
                 PrintStream p = new PrintStream(new FileOutputStream(out), false, "UTF-8");
-                p.println("MuRreader 1.8, Android " + Build.VERSION.RELEASE + ", " + Build.MODEL);
+                p.println("MuRreader 1.9, Android " + Build.VERSION.RELEASE + ", " + Build.MODEL);
                 error.printStackTrace(p);
                 p.close();
             } catch (Throwable ignored) {
