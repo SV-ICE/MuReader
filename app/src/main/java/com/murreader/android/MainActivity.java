@@ -19,6 +19,7 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -127,6 +128,7 @@ public class MainActivity extends Activity implements SettingsView.Host {
             setFullscreen(false);
         }
         mode = m;
+        applyBrightness(m == MODE_READ ? prefs.brightness() : -1);
         lib.setVisibility(m == MODE_LIB ? View.VISIBLE : View.GONE);
         readerPanel.setVisibility(m == MODE_READ ? View.VISIBLE : View.GONE);
         settings.setVisibility(m == MODE_SET ? View.VISIBLE : View.GONE);
@@ -162,6 +164,13 @@ public class MainActivity extends Activity implements SettingsView.Host {
             }
             @Override public void onCenterTap() {
                 setFullscreen(!fullscreen);
+            }
+            @Override public int brightness() {
+                return currentBrightness();
+            }
+            @Override public void onBrightness(int percent) {
+                prefs.setBrightness(percent);
+                applyBrightness(percent);
             }
             @Override public void onAuto(boolean running, boolean bookEnd) {
                 autoButton.setImageDrawable(Icons.get(running ? Icons.PAUSE : Icons.PLAY, Ui.ICON, 24));
@@ -238,6 +247,27 @@ public class MainActivity extends Activity implements SettingsView.Host {
             paint.setColor(Ui.ACCENT);
             c.drawRect(0, 0, getWidth() * part, getHeight(), paint);
         }
+    }
+
+    // ---------- Яркость ----------
+
+    /** -1 — системная яркость. */
+    private void applyBrightness(int percent) {
+        WindowManager.LayoutParams lp = getWindow().getAttributes();
+        lp.screenBrightness = percent < 0 ? -1f : Math.max(1, percent) / 100f;
+        getWindow().setAttributes(lp);
+    }
+
+    private int currentBrightness() {
+        if (prefs.brightness() > 0) return prefs.brightness();
+        int system = Settings.System.getInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 128);
+        return Math.max(1, Math.min(100, system * 100 / 255));
+    }
+
+    @Override
+    public void systemBrightness() {
+        prefs.setBrightness(-1);
+        toast("Яркость как в системе");
     }
 
     // ---------- Полный экран ----------
@@ -462,6 +492,7 @@ public class MainActivity extends Activity implements SettingsView.Host {
             ui.post(() -> {
                 if (request != openRequest) return;
                 current = b;
+                prefs.addRecent(path);
                 prefs.setLast(path);
                 pageLabel.setText("");
                 percentLabel.setText("");
@@ -561,7 +592,7 @@ public class MainActivity extends Activity implements SettingsView.Host {
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
             try {
                 PrintStream p = new PrintStream(new FileOutputStream(out), false, "UTF-8");
-                p.println("MuRreader 1.10, Android " + Build.VERSION.RELEASE + ", " + Build.MODEL);
+                p.println("MuRreader 1.11, Android " + Build.VERSION.RELEASE + ", " + Build.MODEL);
                 error.printStackTrace(p);
                 p.close();
             } catch (Throwable ignored) {

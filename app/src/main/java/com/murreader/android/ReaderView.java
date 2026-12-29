@@ -25,7 +25,6 @@ import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewConfiguration;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -39,6 +38,9 @@ public class ReaderView extends View {
         void onState(int offset, int pct, int page, int pages);
         void onCenterTap();
         void onAuto(boolean running, boolean bookEnd);
+        /** Текущая яркость, 1–100. */
+        int brightness();
+        void onBrightness(int percent);
     }
 
     private static class GapSpan implements LineHeightSpan {
@@ -92,15 +94,16 @@ public class ReaderView extends View {
     private Bitmap background;
     private boolean backgroundDirty = true;
     private ValueAnimator animator;
-    private boolean preview, auto, longDone;
+    private boolean preview, auto;
+    private boolean dimming;              // идёт жест яркости
+    private int dimStart, dimValue = -1;  // dimValue >= 0 — показывать подсказку
+    private final Runnable hideDim = () -> {
+        dimValue = -1;
+        invalidate();
+    };
     private long lastFrame;
     private final Runnable crawl = this::crawlFrame;
     private final Runnable tick = this::autoStep;
-    private final Runnable longPress = () -> {
-        longDone = true;
-        if (auto) stopAuto();
-        else startAuto();
-    };
 
     public ReaderView(Context c, Prefs p) {
         super(c);
@@ -570,6 +573,20 @@ public class ReaderView extends View {
 
     @Override
     protected void onDraw(Canvas c) {
+        drawPage(c);
+        if (dimValue >= 0) {
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setTextSize(18 * Ui.dp);
+            p.setTextAlign(Paint.Align.CENTER);
+            float x = getWidth() / 2f, y = getHeight() / 2f;
+            p.setColor(0xD018181C);
+            c.drawRect(x - 90 * Ui.dp, y - 28 * Ui.dp, x + 90 * Ui.dp, y + 28 * Ui.dp, p);
+            p.setColor(Ui.WHITE);
+            c.drawText("Яркость " + dimValue + "%", x, y + 6 * Ui.dp, p);
+        }
+    }
+
+    private void drawPage(Canvas c) {
         if (backgroundDirty) prepareBackground();
         if (book != null && win == null) build();
         if (win == null) {
@@ -621,20 +638,38 @@ public class ReaderView extends View {
             case MotionEvent.ACTION_DOWN:
                 downX = e.getX();
                 downY = e.getY();
-                longDone = false;
-                postDelayed(longPress, ViewConfiguration.getLongPressTimeout());
+                dimming = false;
                 return true;
-            case MotionEvent.ACTION_MOVE:
-                if (Math.abs(e.getX() - downX) > 20 * Ui.dp || Math.abs(e.getY() - downY) > 20 * Ui.dp) {
-                    removeCallbacks(longPress);
+            case MotionEvent.ACTION_MOVE: {
+                if (listener == null) return true;
+                float mx = e.getX() - downX, my = e.getY() - downY;
+                // вертикальное движение у правого края меняет яркость
+                if (!dimming && downX > getWidth() * 0.7f && Math.abs(my) > 20 * Ui.dp
+                        && Math.abs(my) > Math.abs(mx) * 1.5f) {
+                    dimming = true;
+                    dimStart = listener.brightness();
+                    downY = e.getY();
+                    my = 0;
+                    removeCallbacks(hideDim);
+                }
+                if (dimming) {
+                    int value = Math.max(1, Math.min(100, dimStart - Math.round(my * 100 / (getHeight() * 0.7f))));
+                    if (value != dimValue) {
+                        dimValue = value;
+                        listener.onBrightness(value);
+                        invalidate();
+                    }
                 }
                 return true;
+            }
             case MotionEvent.ACTION_CANCEL:
-                removeCallbacks(longPress);
-                return true;
             case MotionEvent.ACTION_UP:
-                removeCallbacks(longPress);
-                if (longDone) return true;
+                if (dimming) {
+                    dimming = false;
+                    postDelayed(hideDim, 800);
+                    return true;
+                }
+                if (e.getActionMasked() == MotionEvent.ACTION_CANCEL) return true;
                 float dx = e.getX() - downX;
                 int d = 0;
                 if (Math.abs(dx) > 60 * Ui.dp) {

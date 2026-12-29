@@ -30,6 +30,7 @@ public class SettingsView extends ScrollView {
         long coverCacheKb();
         void readerChanged();
         void startAuto();
+        void systemBrightness();
     }
 
     private static final int MAIN = -1, LIBRARY = 0, TEXT = 1, MARGINS = 2, COLORS = 3,
@@ -126,6 +127,9 @@ public class SettingsView extends ScrollView {
                 break;
             case COLORS:
                 colors();
+                title("Яркость");
+                note("В книге проведите пальцем вверх или вниз у правого края экрана.");
+                action("Вернуть системную яркость", v -> host.systemBrightness());
                 break;
             case HEADINGS:
                 heading("Заголовок главы", Book.T_HEAD);
@@ -145,7 +149,7 @@ public class SettingsView extends ScrollView {
                 slider("Время на страницу", 3, 120, prefs.autoPage(), " с", v -> prefs.setAutoPage(v));
                 slider("Время на строку", 5, 100, prefs.autoLine(), TENTHS, v -> prefs.setAutoLine(v));
                 action("Запустить в открытой книге", v -> host.startAuto());
-                note("В книге запуск и остановка — кнопкой ▶ на нижней панели или долгим нажатием на страницу.");
+                note("В книге запуск и остановка — кнопкой ▶ на нижней панели.");
                 title("Анимация страниц");
                 for (int i = 0; i < ReaderView.ANIMATIONS.length; i++) {
                     final int idx = i;

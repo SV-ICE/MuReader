@@ -49,7 +49,7 @@ public class LibraryView extends LinearLayout {
         void onMenu(Book b);
     }
 
-    static final String[] TABS = {"Все", "Избранное", "Авторы", "Новое", "Прочитано"};
+    static final String[] TABS = {"Все", "Избранное", "Авторы", "Новое", "Недавнее"};
     private static final int[] PALETTE = {0xFF7C6CFF, 0xFF3FA37A, 0xFFD9825B, 0xFF4A9BD9, 0xFFB0527A, 0xFF8C7A5B};
     private static final String EMPTY_TEXT = "Книг нет. Укажите папку в настройках и нажмите «Пересканировать».";
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
@@ -282,9 +282,10 @@ public class LibraryView extends LinearLayout {
     public void refresh() {
         String query = norm(search.getText().toString().trim());
         List<Row> rows = new ArrayList<Row>();
+        final List<String> recent = prefs.recent();
         for (Book b : all) {
             if (tab == 1 && !prefs.isFav(b.path)) continue;
-            if (tab == 4 && !prefs.isRead(b.path)) continue;
+            if (tab == 4 && !recent.contains(b.path)) continue;
             if (query.length() > 0 && !norm(b.title + " " + b.author + " "
                     + b.path.substring(b.path.lastIndexOf('/') + 1)).contains(query)) continue;
             rows.add(new Row(b));
@@ -300,6 +301,7 @@ public class LibraryView extends LinearLayout {
         } else {
             cmp = (x, y) -> x.title.compareToIgnoreCase(y.title);
         }
+        if (tab == 4) cmp = (x, y) -> recent.indexOf(x.book.path) - recent.indexOf(y.book.path);
         Collections.sort(rows, cmp);
         shown.clear();
         counts.clear();

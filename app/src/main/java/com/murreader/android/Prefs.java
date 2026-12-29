@@ -72,6 +72,32 @@ public class Prefs {
     public int autoLine() { return sp.getInt("autoLine", 25); }
     public void setAutoLine(int v) { putI("autoLine", v); }
 
+    /** Яркость в режиме чтения, 1–100; -1 — как в системе. */
+    public int brightness() { return sp.getInt("brightness", -1); }
+    public void setBrightness(int v) { putI("brightness", v); }
+
+    /** Недавно открытые книги, свежие первыми. */
+    public List<String> recent() {
+        List<String> out = new ArrayList<String>();
+        String s = sp.getString("recent", null);
+        if (s == null) s = last();
+        if (s == null) return out;
+        for (String path : s.split("\n")) out.add(path);
+        return out;
+    }
+
+    public void addRecent(String path) {
+        List<String> list = recent();
+        list.remove(path);
+        list.add(0, path);
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < list.size() && i < 30; i++) {
+            if (i > 0) b.append('\n');
+            b.append(list.get(i));
+        }
+        putS("recent", b.toString());
+    }
+
     /** Стиль заголовка (t = 1..3): размер %, жирный, курсив, по центру, цвет (0 — как у текста). */
     public int hSize(int t) { return sp.getInt("hs" + t, t == 1 ? 130 : t == 2 ? 112 : 92); }
     public void setHSize(int t, int v) { putI("hs" + t, v); }
