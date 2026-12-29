@@ -111,6 +111,30 @@ final class Popup {
         }
     }
 
+    interface TextSet {
+        void set(String s);
+    }
+
+    /** Ввод строки; пустой ввод заменяется на значение по умолчанию. */
+    static void text(Context c, String title, final String fallback, String button, final TextSet ok) {
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Ui.px(10), 0, Ui.px(10), Ui.px(6));
+        final EditText e = new EditText(c);
+        e.setSingleLine();
+        e.setHint(fallback);
+        e.setTextColor(Ui.TEXT);
+        e.setHintTextColor(Ui.MUTED);
+        box.addView(e);
+        final Dialog[] d = new Dialog[1];
+        box.addView(button(c, button, true, v -> {
+            String s = e.getText().toString().trim();
+            d[0].dismiss();
+            ok.set(s.length() == 0 ? fallback : s);
+        }));
+        d[0] = show(c, title, box, true);
+    }
+
     static void number(Context c, String title, int value, final int min, final int max, final Ui.IntSet ok) {
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);

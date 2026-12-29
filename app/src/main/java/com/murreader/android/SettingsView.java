@@ -30,7 +30,6 @@ public class SettingsView extends ScrollView {
         long coverCacheKb();
         void readerChanged();
         void startAuto();
-        void systemBrightness();
     }
 
     private static final int MAIN = -1, LIBRARY = 0, TEXT = 1, MARGINS = 2, COLORS = 3,
@@ -127,9 +126,6 @@ public class SettingsView extends ScrollView {
                 break;
             case COLORS:
                 colors();
-                title("Яркость");
-                note("В книге проведите пальцем вверх или вниз у правого края экрана.");
-                action("Вернуть системную яркость", v -> host.systemBrightness());
                 break;
             case HEADINGS:
                 heading("Заголовок главы", Book.T_HEAD);
@@ -308,6 +304,7 @@ public class SettingsView extends ScrollView {
             row.addView(t, lp);
         }
         add(row, 8);
+        profiles();
         title("Свои цвета");
         colorRow("Цвет текста", prefs.textColor(), v -> prefs.setTextColor(v), null);
         colorRow("Цвет фона", prefs.bgColor(), v -> prefs.setBgColor(v), null);
@@ -322,6 +319,67 @@ public class SettingsView extends ScrollView {
             });
             slider("Приглушить картинку цветом фона", 0, 95, prefs.bgDim(), "%", v -> prefs.setBgDim(v));
         }
+    }
+
+    private static boolean same(Prefs.Profile a, Prefs.Profile b) {
+        return a.font.equals(b.font) && a.textColor == b.textColor && a.bgColor == b.bgColor
+                && a.size == b.size && a.lineSpacing == b.lineSpacing && a.brightness == b.brightness;
+    }
+
+    private void profiles() {
+        title("Мои профили");
+        final Context c = getContext();
+        final List<Prefs.Profile> list = prefs.profiles();
+        Prefs.Profile now = prefs.currentProfile("");
+        for (int i = 0; i < list.size(); i++) {
+            final int idx = i;
+            final Prefs.Profile p = list.get(i);
+            String info = p.name + (same(p, now) ? "  \u2713" : "") + "\n" + p.size + " dp · интервал "
+                    + p.lineSpacing + "% · яркость " + (p.brightness < 0 ? "системная" : p.brightness + "%");
+            TextView t = Popup.button(c, info, false, v -> {
+                prefs.applyProfile(p);
+                host.readerChanged();
+                render();
+            });
+            t.setTextSize(13);
+            t.setTextColor(p.textColor);
+            t.setTypeface(Fonts.get(c, p.font));
+            t.setBackgroundDrawable(Ui.press(Ui.bordered(p.bgColor, 8)));
+            t.setOnLongClickListener(v -> {
+                profileMenu(idx);
+                return true;
+            });
+            add(t, 8);
+        }
+        action("+ Сохранить текущее как профиль", v ->
+                Popup.text(c, "Название профиля", "Профиль " + (list.size() + 1), "Сохранить", name -> {
+                    List<Prefs.Profile> all = prefs.profiles();
+                    all.add(prefs.currentProfile(name));
+                    prefs.saveProfiles(all);
+                    render();
+                }));
+        note("В профиле: цвет текста и фона, шрифт, размер, межстрочный интервал и яркость. "
+                + "Долгое нажатие на профиль — обновить или удалить.");
+        slider("Яркость в режиме чтения (0 — системная)", 0, 100, Math.max(0, prefs.brightness()), "%",
+                v -> prefs.setBrightness(v == 0 ? -1 : v));
+    }
+
+    private void profileMenu(final int index) {
+        final List<Prefs.Profile> all = prefs.profiles();
+        if (index >= all.size()) return;
+        final String name = all.get(index).name;
+        List<Popup.Item> items = new ArrayList<Popup.Item>();
+        items.add(new Popup.Item(Icons.REFRESH, "Записать в него текущие настройки", () -> {
+            all.set(index, prefs.currentProfile(name));
+            prefs.saveProfiles(all);
+            render();
+        }));
+        items.add(new Popup.Item(Icons.TRASH, "Удалить профиль", true, () -> {
+            all.remove(index);
+            prefs.saveProfiles(all);
+            render();
+        }));
+        Popup.menu(getContext(), name, items);
     }
 
     private void heading(String name, final int t) {

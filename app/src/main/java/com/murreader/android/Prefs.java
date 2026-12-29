@@ -24,6 +24,12 @@ public class Prefs {
         }
     }
 
+    /** Сохранённый набор оформления. */
+    public static class Profile {
+        public String name, font;
+        public int textColor, bgColor, size, lineSpacing, brightness;
+    }
+
     private final SharedPreferences sp;
 
     public Prefs(Context c) {
@@ -96,6 +102,70 @@ public class Prefs {
             b.append(list.get(i));
         }
         putS("recent", b.toString());
+    }
+
+    /** Снимок текущего оформления. */
+    public Profile currentProfile(String name) {
+        Profile p = new Profile();
+        p.name = name;
+        p.font = fontId();
+        p.textColor = textColor();
+        p.bgColor = bgColor();
+        p.size = size();
+        p.lineSpacing = lineSpacing();
+        p.brightness = brightness();
+        return p;
+    }
+
+    public void applyProfile(Profile p) {
+        setFontId(p.font);
+        setTextColor(p.textColor);
+        setBgColor(p.bgColor);
+        setSize(p.size);
+        setLineSpacing(p.lineSpacing);
+        setBrightness(p.brightness);
+    }
+
+    public List<Profile> profiles() {
+        List<Profile> out = new ArrayList<Profile>();
+        try {
+            JSONArray a = new JSONArray(sp.getString("profiles", "[]"));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                Profile p = new Profile();
+                p.name = o.getString("name");
+                p.font = o.getString("font");
+                p.textColor = o.getInt("text");
+                p.bgColor = o.getInt("bg");
+                p.size = o.getInt("size");
+                p.lineSpacing = o.getInt("line");
+                p.brightness = o.getInt("light");
+                out.add(p);
+            }
+        } catch (Exception e) {
+            // повреждённые данные просто игнорируем
+        }
+        return out;
+    }
+
+    public void saveProfiles(List<Profile> list) {
+        JSONArray a = new JSONArray();
+        try {
+            for (Profile p : list) {
+                JSONObject o = new JSONObject();
+                o.put("name", p.name);
+                o.put("font", p.font);
+                o.put("text", p.textColor);
+                o.put("bg", p.bgColor);
+                o.put("size", p.size);
+                o.put("line", p.lineSpacing);
+                o.put("light", p.brightness);
+                a.put(o);
+            }
+        } catch (Exception e) {
+            return;
+        }
+        putS("profiles", a.toString());
     }
 
     /** Стиль заголовка (t = 1..3): размер %, жирный, курсив, по центру, цвет (0 — как у текста). */

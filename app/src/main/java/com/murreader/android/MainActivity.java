@@ -264,12 +264,6 @@ public class MainActivity extends Activity implements SettingsView.Host {
         return Math.max(1, Math.min(100, system * 100 / 255));
     }
 
-    @Override
-    public void systemBrightness() {
-        prefs.setBrightness(-1);
-        toast("Яркость как в системе");
-    }
-
     // ---------- Полный экран ----------
 
     private void setFullscreen(boolean on) {
@@ -592,7 +586,7 @@ public class MainActivity extends Activity implements SettingsView.Host {
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
             try {
                 PrintStream p = new PrintStream(new FileOutputStream(out), false, "UTF-8");
-                p.println("MuRreader 1.11, Android " + Build.VERSION.RELEASE + ", " + Build.MODEL);
+                p.println("MuRreader 1.12, Android " + Build.VERSION.RELEASE + ", " + Build.MODEL);
                 error.printStackTrace(p);
                 p.close();
             } catch (Throwable ignored) {
